@@ -1,0 +1,107 @@
+{
+  "goal": "产出一份带来源引用的行业调研报告，并发布为飞书文档",
+  "deliverable": "飞书文档（含来源清单与未确认项）",
+  "constraints": {"locale": "zh-CN", "must_use": ["lark-doc"], "deadline": "同一会话内"},
+  "revision_log": [
+    {"at": "F3", "change": "原 T3「写并导出报告」拆为 T3 成文 + T4 导出交付",
+     "reason": "检索显示 doc-authoring 与 lark-doc 是两类独立技能，产物与权限不同"}
+  ],
+  "subtasks": [
+    {
+      "id": "T1",
+      "goal": "检索并取证，拿到带出处的原始材料",
+      "deliverable": "来源清单 + 关键事实摘录",
+      "acceptance": ["≥8 个独立来源", "每条事实附 URL 与发布日期", "区分官方/媒体/社媒三级"],
+      "depends_on": [],
+      "capability": ["web-research", "data-extraction"],
+      "seed_query": ["web research citations", "行业 检索 取证"],
+      "primary": {"name": "affaan-m/ecc@deep-research", "installs": 13400,
+                  "evidence_url": "https://skills.sh/affaan-m/ecc/deep-research",
+                  "score": 81, "why": "描述直接给多源检索与引用流程，产物与本子任务一致"},
+      "alternates": [
+        {"name": "assafelovic/gpt-researcher@gpt-researcher", "installs": 2200, "score": 68,
+         "why": "偏长报告生成，取证环节较弱"}
+      ],
+      "coverage": "覆盖",
+      "risk": "匿名访问模式下检索深度受限"
+    },
+    {
+      "id": "T2",
+      "goal": "交叉核验关键数字，标注冲突与未确认项",
+      "deliverable": "核验表（claim / value / source / tier / 冲突）",
+      "acceptance": ["每个关键数字 ≥1 个一手来源", "冲突项双方来源都写出", "无源结论进 unconfirmed"],
+      "depends_on": ["T1"],
+      "capability": ["fact-checking"],
+      "seed_query": ["fact checking sources", "交叉核验 来源分级"],
+      "primary": {"name": "mattpocock/skills@research", "installs": 854800,
+                  "evidence_url": "https://skills.sh/mattpocock/skills/research",
+                  "score": 86, "why": "高安装量、来源稳定，描述含核验与来源标注"},
+      "alternates": [
+        {"name": "synthesisengineering/synthesis-skills@synthesis-fact-checking",
+         "installs": 47, "score": 52, "why": "主题精确但安装量极低，仅作参考"}
+      ],
+      "coverage": "部分",
+      "risk": "数字口径需人工复核，技能不判币种/年份"
+    },
+    {
+      "id": "T3",
+      "goal": "按核验表写成带引用的报告正文",
+      "deliverable": "report.md（结论后紧跟 [S#]，文末来源清单）",
+      "acceptance": ["每个结论有编号引用", "无源句子不出现", "未确认项单列"],
+      "depends_on": ["T2"],
+      "capability": ["doc-authoring"],
+      "seed_query": ["report writing structure", "报告 写作 结构"],
+      "primary": {"name": "anthropics/skills@docx", "installs": 227500,
+                  "evidence_url": "https://skills.sh/anthropics/skills/docx",
+                  "score": 78, "why": "官方来源，长文结构与格式处理可靠；飞书侧由 T4 承接"},
+      "alternates": [
+        {"name": "open.feishu.cn@lark-doc", "installs": 949400, "score": 74,
+         "why": "更贴交付目标，但与 T4 重复，避免同名冲突只留作 T4 主选"}
+      ],
+      "coverage": "覆盖"
+    },
+    {
+      "id": "T4",
+      "goal": "把正文发布为飞书文档并核对排版",
+      "deliverable": "飞书文档链接 + 排版核对清单",
+      "acceptance": ["飞书链接可匿名打开且非 403", "标题层级与引用编号完整", "无乱码/断行"],
+      "depends_on": ["T3"],
+      "capability": ["doc-authoring", "deploy"],
+      "seed_query": ["feishu doc report formatting", "飞书文档 排版"],
+      "primary": {"name": "open.feishu.cn@lark-doc", "installs": 949400,
+                  "evidence_url": "https://skills.sh/open.feishu.cn/lark-doc",
+                  "score": 90, "why": "平台官方技能，直接对接飞书文档 API 与排版规则"},
+      "alternates": [
+        {"name": "larksuite/cli@lark-doc", "installs": 506500, "score": 82,
+         "why": "CLI 形态，批量写入更稳，但需额外授权"}
+      ],
+      "coverage": "覆盖",
+      "risk": "首次使用需人工完成飞书授权"
+    }
+  ],
+  "stages": [
+    {"stage": 1, "parallel": ["T1"]},
+    {"stage": 2, "parallel": ["T2"]},
+    {"stage": 3, "parallel": ["T3"]},
+    {"stage": 4, "parallel": ["T4"]}
+  ],
+  "conflicts": [
+    {"type": "same-purpose-two-skills", "between": ["T3.primary", "T3.alt"],
+     "resolution": "成文用 anthropics/skills@docx，飞书写入只用 lark-doc，职责不重叠",
+     "impact": "低：两者产物格式一致"}
+  ],
+  "handoffs": [
+    {"from": "T1", "to": "T2", "artifact": "sources.json",
+     "gate": "每条事实有 URL 与日期，否则退回 T1"},
+    {"from": "T2", "to": "T3", "artifact": "verified-claims.md",
+     "gate": "无源 claim 不得进入正文"},
+    {"from": "T3", "to": "T4", "artifact": "report.md", "gate": "引用编号连续且可解析"}
+  ],
+  "install_commands": [
+    "npx skills add affaan-m/ecc@deep-research -g -y",
+    "npx skills add mattpocock/skills@research -g -y",
+    "npx skills add anthropics/skills@docx -g -y",
+    "npx skills add open.feishu.cn@lark-doc -g -y"
+  ],
+  "risks": ["T2 的核验为部分覆盖，数字需人工复核", "T4 首次授权需人工登录飞书"]
+}
